@@ -1,0 +1,9 @@
+[package]
+name = "cargo-test"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dev-dependencies]
+allure-cargotest = "1.0.2"
+
