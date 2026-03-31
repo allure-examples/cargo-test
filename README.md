@@ -56,4 +56,3 @@ allure open ./target/allure-report
 
 If you use a custom `ALLURE_RESULTS_DIR`, replace `./target/allure-results`
 with that path in the report commands.
-

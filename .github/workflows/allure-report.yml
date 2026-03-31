@@ -1,0 +1,72 @@
+name: Allure Report
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Load Allure report history
+        uses: actions/checkout@v5
+        if: always()
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+
+      - name: Verify Rust toolchain
+        run: rustup show active-toolchain
+
+      - name: Prepare Allure report history
+        if: always()
+        env:
+          ALLURE_REPORT_NAME: Allure Cargo Test Example
+        run: bash ./scripts/prepare-allure-history.sh
+
+      - name: Run tests and generate Allure 3 report
+        if: always()
+        continue-on-error: true
+        env:
+          ALLURE_REPORT_NAME: Allure Cargo Test Example
+          ALLURE_REPORT_OUTPUT: ./allure-history/${{ github.run_number }}
+          ALLURE_HISTORY_PATH: ./allure-history/last-history/history.jsonl
+        run: npx --yes allure run -- cargo test --locked
+
+      - name: Finalize Allure report history
+        if: always()
+        env:
+          ALLURE_KEEP_REPORTS: 20
+        run: bash ./scripts/finalize-allure-history.sh
+
+      - name: Publish Allure report to GitHub Pages branch
+        if: always()
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history
